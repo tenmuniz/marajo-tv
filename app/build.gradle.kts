@@ -142,6 +142,12 @@ android {
                 storePassword = signingValue("KEYSTORE_PASSWORD", "owntv.keystorePassword")
                 keyAlias = signingValue("KEY_ALIAS", "owntv.keyAlias")
                 keyPassword = signingValue("KEY_PASSWORD", "owntv.keyPassword")
+                // Assina nos três esquemas. O padrão do AGP deixa o v1 de fora com minSdk 24+,
+                // mas instalador de TV antigo (e o verificador de algumas caixas) recusa o APK
+                // sem ele com um "Aplicativo não instalado" sem explicação nenhuma.
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
