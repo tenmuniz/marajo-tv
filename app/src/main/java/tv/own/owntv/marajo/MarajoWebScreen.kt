@@ -48,7 +48,6 @@ fun MarajoWebScreen(modifier: Modifier = Modifier) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val atividade = ctx.achaActivity()
     val http = remember { GlobalContext.get().get<OkHttpClient>() }
-    val prefs = remember { ctx.getSharedPreferences("marajo.ui", Context.MODE_PRIVATE) }
 
     var pronto by remember { mutableStateOf(false) }
     var carregou by remember { mutableStateOf(false) }
@@ -67,11 +66,10 @@ fun MarajoWebScreen(modifier: Modifier = Modifier) {
     }
 
     LaunchedEffect(Unit) {
-        // servidores que já estão no app entram na primeira abertura desta interface
-        if (!prefs.getBoolean("semeado", false)) {
-            MarajoWeb.configInicial = MarajoFontes.configJson()
-            prefs.edit().putBoolean("semeado", true).apply()
-        }
+        // Relê a cada abertura: se o servidor for cadastrado na interface nativa
+        // (tecla Menu) depois, a interface Marajó também passa a vê-lo. A página
+        // só usa isto quando ela mesma ainda não tem configuração salva.
+        MarajoWeb.configInicial = MarajoFontes.configJson()
         pronto = true
     }
 
@@ -156,8 +154,14 @@ fun MarajoWebScreen(modifier: Modifier = Modifier) {
                         vista.post {
                             vista.requestFocus()
                             val ime = contexto.getSystemService(Context.INPUT_METHOD_SERVICE)
-                                as? android.view.inputmethod.InputMethodManager
-                            ime?.showSoftInput(vista, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                                as? android.view.inputmethod.InputMethodManager ?: return@post
+                            ime.showSoftInput(vista, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                            // o WebView só cria a conexão de texto no quadro seguinte:
+                            // insistir uma vez resolve nas TVs mais lentas
+                            vista.postDelayed(
+                                { ime.showSoftInput(vista, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) },
+                                300,
+                            )
                         }
                     }
                 }, "MarajoNativo")

@@ -135,9 +135,7 @@
 1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	MarajoNativo
 1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	SetJavaScriptEnabled
 1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))
-1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	marajo.ui
 1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	null
-2	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	semeado
 1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	true
 1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	window.__marajoTecla && window.__marajoTecla(${JSONObject.quote(nome)})
 1	app/src/main/java/tv/own/owntv/ui/components/ColorPicker.kt	#%06X
