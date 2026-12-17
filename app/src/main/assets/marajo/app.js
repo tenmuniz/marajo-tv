@@ -3279,24 +3279,51 @@ function razaoEmPorcento(razao) {
   return (b / a * 100).toFixed(3) + '%';
 }
 
+/**
+ * Tamanho e posição do palco, calculados só com o tamanho da janela.
+ *
+ * Na TV do Muniz (WebView 138, janela 960x540) o `.stage` media 0x0 — o
+ * `height:calc(100vh - 30px)` e o `max-height:100%` do pai deixavam o palco
+ * sem altura e a interface sumia. Por isso aqui o palco é `position:fixed`,
+ * com largura, altura e posição em pixels: não depende de `vh` nem do pai.
+ */
+function medidaJanela() {
+  const d = document.documentElement;
+  return {
+    w: Math.max(320, window.innerWidth || d.clientWidth || 960),
+    h: Math.max(180, window.innerHeight || d.clientHeight || 540),
+  };
+}
+
 function fitTv() {
   const tv = $('#tv');
-  const palco = document.querySelector('.stage');
-  if (!tv || !palco) return;
-  // .stage tem 6px de folga em cada lado
-  const dispW = Math.max(320, (palco.clientWidth || window.innerWidth) - 12);
-  const dispH = Math.max(180, (palco.clientHeight || window.innerHeight - 30) - 12);
+  const fit = $('#fit');
+  if (!tv || !fit) return;
+  const { w: vw, h: vh } = medidaJanela();
+  const dispW = Math.max(320, vw - 16);          // 8px de folga de cada lado
+  const dispH = Math.max(180, vh - 30 - 16);     // 30px da barra de teclas
   let w = Math.min(1600, dispW);
   let h = w * 9 / 16;
   if (h > dispH) { h = dispH; w = Math.round(h * 16 / 9); }
-  tv.style.width = Math.round(w) + 'px';
-  tv.style.height = Math.round(Math.round(h)) + 'px';
-  $('#fit').style.setProperty('--s', (w / 1600).toFixed(5));
+  w = Math.round(w); h = Math.round(h);
+  tv.style.position = 'fixed';
+  tv.style.left = Math.round((vw - w) / 2) + 'px';
+  tv.style.top = Math.round((vh - 30 - h) / 2) + 'px';
+  tv.style.right = 'auto';
+  tv.style.bottom = 'auto';
+  tv.style.width = w + 'px';
+  tv.style.height = h + 'px';
+  tv.style.maxHeight = 'none';   // o pai não manda mais na altura
+  tv.style.maxWidth = 'none';
+  fit.style.setProperty('--s', (w / 1600).toFixed(5));
 }
 
-new ResizeObserver(fitTv).observe(document.querySelector('.stage'));
+new ResizeObserver(fitTv).observe(document.documentElement);
 window.addEventListener('resize', fitTv);
 window.addEventListener('orientationchange', () => setTimeout(fitTv, 250));
+// a janela do WebView pode chegar depois do primeiro desenho
+setTimeout(fitTv, 300);
+setTimeout(fitTv, 1500);
 
 /** O que este aparelho é: aparece em Ajustes e nas mensagens de erro. */
 function diagnosticoAparelho() {
