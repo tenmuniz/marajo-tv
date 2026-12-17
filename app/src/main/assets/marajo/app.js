@@ -380,7 +380,10 @@ async function ensureKind(kind, catId, opts = {}) {
    Agora, depois de conectar, todas as categorias são baixadas em segundo
    plano e fundidas numa lista única, sem repetir título.                 */
 const TUDO = { movies: new Map(), series: new Map() };
-const CARGA = { movies: { feitas: 0, total: 0, on: false }, series: { feitas: 0, total: 0, on: false } };
+const CARGA = {
+  movies: { feitas: 0, total: 0, on: false, erro: '' },
+  series: { feitas: 0, total: 0, on: false, erro: '' },
+};
 
 function guardaNoCatalogo(kind, lista) {
   const mapa = TUDO[kind];
@@ -404,7 +407,7 @@ async function carregaTudo(kind) {
   if (CFG.mode !== 'xtream' || st.on) return;
   const ids = (S.cats[kind] || []).filter(c => c.id).map(c => String(c.id));
   if (!ids.length) return;
-  st.on = true; st.total = ids.length; st.feitas = 0;
+  st.on = true; st.total = ids.length; st.feitas = 0; st.erro = '';
 
   const nome = kind === 'movies' ? 'filmes' : 'séries';
   const fila = ids.slice();
@@ -413,19 +416,27 @@ async function carregaTudo(kind) {
     while (fila.length) {
       const id = fila.shift();
       try { await ensureKind(kind, id, { quieto: true }); }
-      catch { /* uma categoria com problema não derruba o resto */ }
+      catch (e) { st.erro = String((e && e.message) || e); }
       st.feitas++;
       if (st.feitas % 2 === 0 || !fila.length) {
         setLegend(`catálogo · ${nome} ${st.feitas}/${st.total} categorias · ${TUDO[kind].size} títulos`);
         // o contador do rodapé sobe na frente do cliente: dá para ver o catálogo enchendo
         setOnline(`${S.nomes || 'conectado'} · ${S.live.length} canais · ${TUDO.movies.size} filmes · ${TUDO.series.size} séries`);
         if (S.section === 'home' && !S.detail) render();
+        if (S.section === kind) render();   // a tela de filmes acompanha o carregamento
       }
     }
   };
-  await Promise.all([opera(), opera()]);
-  st.on = false;
-  setLegend(`catálogo completo: ${TUDO.movies.size} filmes · ${TUDO.series.size} séries`);
+  try {
+    await Promise.all([opera(), opera()]);
+  } finally {
+    st.on = false;   // nunca deixa a tela presa em "carregando"
+  }
+  if (!TUDO[kind].size) {
+    setLegend(`${nome}: o servidor não devolveu os títulos${st.erro ? ' — ' + st.erro : ''}`);
+  } else {
+    setLegend(`catálogo completo: ${TUDO.movies.size} filmes · ${TUDO.series.size} séries`);
+  }
   setOnline(`${S.nomes || 'conectado'} · ${S.live.length} canais · ${TUDO.movies.size} filmes · ${TUDO.series.size} séries`);
   if (S.section === 'home' && !S.detail) render();
   if (S.section === 'movies' || S.section === 'series') render();
@@ -777,7 +788,40 @@ function filtered(kind) {
   return byKind(kind);
 }
 
+/** Identidade do item em foco, para sobreviver a um redesenho da tela. */
+function chaveFoco(el) {
+  if (!el || !el.dataset || !el.classList) return '';
+  if (el.closest && el.closest('#rail')) return 'nav:' + (el.dataset.nav || '');
+  const d = el.dataset;
+  if (d.id) return 'id:' + (d.kind || '') + ':' + d.id;
+  if (d.live) return 'live:' + d.live;
+  if (d.lcat) return 'lcat:' + d.lcat;
+  if (d.cat) return 'cat:' + d.cat;
+  if (d.go) return 'go:' + d.go;
+  if (d.manut) return 'manut:' + d.manut;
+  if (d.play) return 'play:' + d.play;
+  if (d.details) return 'det:' + d.details;
+  if (d.season) return 'temp:' + d.season;
+  return '';
+}
+
+/**
+ * Depois de redesenhar, devolve o foco ao MESMO item.
+ *
+ * Sem isso todo redesenho (o destaque gira sozinho, o catálogo enche e
+ * redesenha a Home) jogava o foco para o primeiro item do menu — era o
+ * "eu descia com a seta e ele subia".
+ */
+function devolveFoco(chave) {
+  if (!chave) return false;
+  const alvo = focusables().find(e => chaveFoco(e) === chave);
+  if (!alvo) return false;
+  focusEl(alvo);
+  return true;
+}
+
 function render() {
+  const chaveAntes = chaveFoco(S.focus);
   renderRail();
   if (S.detail) {
     $('#detail').hidden = false;
@@ -785,7 +829,11 @@ function render() {
     $('#hero').style.display = 'none'; $('#quicktop').style.display = 'none';
     renderDetail();
     wireCards();
-    requestAnimationFrame(() => { fitTv(); applyAccent(); focoPrimeiro(); });
+    requestAnimationFrame(() => {
+      fitTv(); applyAccent();
+      // mesma regra da tela normal: quem estava focado continua focado
+      if (chaveAntes) devolveFoco(chaveAntes);
+    });
     return;
   }
   $('#detail').hidden = true;
@@ -811,7 +859,11 @@ function render() {
   else if (isGrid) renderGrid();
 
   wireCards();
-  requestAnimationFrame(() => { fitTv(); applyAccent(); });
+  requestAnimationFrame(() => {
+    fitTv(); applyAccent();
+    // o foco volta para onde estava, não para o topo do menu
+    if (chaveAntes) devolveFoco(chaveAntes);
+  });
 }
 
 /* -------------------------------- home ----------------------------- */
@@ -1322,9 +1374,14 @@ function renderGrid() {
 
   grid.className = 'grid';
   if (!list.length) {
-    grid.innerHTML = `<div class="empty">${CACHE[kind].has(S.cat[kind] || '')
-        ? 'Nada nesta categoria por enquanto.'
-        : 'Carregando o catálogo…'}</div>`;
+    const st = CARGA[kind] || { on: false, feitas: 0, total: 0 };
+    let msg;
+    if (CACHE[kind].has(S.cat[kind] || '')) msg = 'Nada nesta categoria por enquanto.';
+    else if (st.on) msg = `Carregando o catálogo… ${st.feitas}/${st.total} categorias`
+      + (st.erro ? ` · último erro: ${st.erro}` : '');
+    else msg = 'Não veio nada do servidor. Confira em Ajustes se o endereço responde '
+      + 'e tente "recarregar dos servidores".';
+    grid.innerHTML = `<div class="empty">${esc(msg)}</div>`;
   } else {
     // catálogo inteiro pode ter milhares de títulos: desenha em blocos de 120
     // conforme a rolagem, em vez de montar tudo de uma vez e travar o aparelho
@@ -1371,8 +1428,16 @@ async function infoDeAlgumServidor(it, busca) {
 }
 
 async function openDetail(it) {
+  S.detailOrigem = chaveFoco(S.focus);   // para voltar à mesma capa ao fechar
   S.detail = { item: it, info: null, seasons: [], eps: {}, season: null, loading: true };
   render();
+  // numa TV, abrir a ficha leva o foco para o "Voltar" dela — senão a primeira
+  // seta cairia de volta no menu lateral
+  requestAnimationFrame(() => {
+    const volta = document.querySelector('#detail [data-dback]');
+    const primeiro = volta || focusables().find(e => e.closest('#detail'));
+    if (primeiro) focusEl(primeiro);
+  });
 
   if (CFG.mode === 'demo') {
     S.detail.loading = false;
@@ -1491,8 +1556,12 @@ function fichaHTML({ ano, dur, genero, nota, inf, it }) {
 }
 
 function closeDetail() {
+  const origem = S.detailOrigem || '';
   S.detail = null;
+  S.detailOrigem = '';
   render();
+  // volta para a capa de onde a ficha foi aberta
+  if (origem) requestAnimationFrame(() => { devolveFoco(origem); });
 }
 
 function renderDetail() {
@@ -1920,14 +1989,41 @@ function noSetup() {
   return !!s && s.classList.contains('on') && !document.getElementById('futmodal');
 }
 
-/** Setas andam de campo em campo, na ordem em que aparecem na tela. */
-function moveLinear(dir) {
-  const els = focusables();
+/**
+ * Setas andam de item em item, na ordem do documento.
+ * [filtro] limita a um grupo (o menu lateral, por exemplo) — num menu em
+ * coluna a ordem é obvia e não pode depender de medida na tela: era isso que
+ * fazia a seta para baixo voltar para cima quando o menu rolava.
+ */
+function moveLinear(dir, filtro) {
+  const todos = focusables();
+  const els = filtro ? todos.filter(filtro) : todos;
   if (!els.length) return;
   const i = els.indexOf(S.focus);
   if (i < 0) { focusEl(els[0]); return; }
   const passo = (dir === 'down' || dir === 'right') ? 1 : -1;
-  focusEl(els[Math.max(0, Math.min(els.length - 1, i + passo))]);
+  const alvo = els[Math.max(0, Math.min(els.length - 1, i + passo))];
+  focusEl(alvo);
+}
+
+const noRail = el => !!(el && el.closest && el.closest('#rail'));
+const noMenu = el => noRail(el);
+const noConteudo = el => !noRail(el);
+
+/** Primeiro item do conteúdo: os botões do destaque vêm antes de qualquer capa. */
+function focaConteudo() {
+  const hero = focusables().find(e => e.closest('#hero'));
+  if (hero) { focusEl(hero); return; }
+  const primeiro = focusables().find(noConteudo);
+  if (primeiro) focusEl(primeiro);
+}
+
+/** Seta para a esquerda sem nada à esquerda: volta ao menu lateral. */
+function focaMenu() {
+  const itens = focusables().filter(noMenu);
+  if (!itens.length) return;
+  const atual = itens.find(e => e.classList.contains('on')) || itens[0];
+  focusEl(atual);
 }
 
 function center(el) {
@@ -1939,10 +2035,20 @@ function moveDir(dir) {
   const els = focusables();
   if (!els.length) return;
   if (!S.focus || !els.includes(S.focus)) { focusEl(els[0]); return; }
+
+  // menu lateral: coluna, então cima/baixo é a ordem da lista. A direita leva
+  // aos botões do destaque (e não para uma capa qualquer).
+  if (noRail(S.focus)) {
+    if (dir === 'up' || dir === 'down') { moveLinear(dir, noRail); return; }
+    if (dir === 'right') { focaConteudo(); return; }
+    return;
+  }
+
   const c = center(S.focus);
   let best = null, bestScore = Infinity;
   els.forEach(el => {
     if (el === S.focus) return;
+    if (noRail(el) && dir !== 'left') return;   // o menu só é alcançado pela esquerda
     const t = center(el);
     let ok = false, primary = 0, secondary = 0;
     if (dir === 'left' && t.x < c.x - 4) { ok = true; primary = c.x - t.x; secondary = Math.abs(t.y - c.y); }
@@ -1953,7 +2059,9 @@ function moveDir(dir) {
     const score = primary + secondary * 2.2;
     if (score < bestScore) { bestScore = score; best = el; }
   });
-  if (best) focusEl(best);
+  if (best) { focusEl(best); return; }
+  // nada à esquerda: volta para o menu, como em qualquer app de TV
+  if (dir === 'left') focaMenu();
 }
 
 /* Uma função só trata a tecla, venha ela do navegador (keydown) ou do app
@@ -3273,6 +3381,18 @@ const TEM_ASPECTO = (() => {
 })();
 if (!TEM_ASPECTO) document.documentElement.classList.add('sem-ar');
 
+/**
+ * Tamanho do quadro de desenho (ver fitTv).
+ * Dentro do app (tecla Menu / ponte) usa 1280x720: TV é vista de longe.
+ * No navegador fica 1600x900; `?pequeno` força o modo da TV e `?grande` o do monitor.
+ */
+const CANVAS = (() => {
+  const q = location.search;
+  if (/[?&]grande/.test(q)) return { w: 1600, h: 900 };
+  if (/[?&]pequeno/.test(q) || window.MarajoNativo) return { w: 1280, h: 720 };
+  return { w: 1600, h: 900 };
+})();
+
 function razaoEmPorcento(razao) {
   const [a, b] = String(razao || '2/3').split('/').map(n => parseFloat(n));
   if (!a || !b) return '150%';
@@ -3299,12 +3419,18 @@ function fitTv() {
   const tv = $('#tv');
   const fit = $('#fit');
   if (!tv || !fit) return;
+  // O desenho é feito num quadro fixo e depois encolhido para a tela. Na TV,
+  // quadro menor = tudo maior. 1600x900 é tamanho de monitor; na televisão
+  // (assistida de longe) 1280x720 deixa o texto ~25% maior.
+  const desenho = CANVAS;
+  fit.style.width = desenho.w + 'px';
+  fit.style.height = desenho.h + 'px';
   const { w: vw, h: vh } = medidaJanela();
   const dispW = Math.max(320, vw - 16);          // 8px de folga de cada lado
   const dispH = Math.max(180, vh - 30 - 16);     // 30px da barra de teclas
-  let w = Math.min(1600, dispW);
-  let h = w * 9 / 16;
-  if (h > dispH) { h = dispH; w = Math.round(h * 16 / 9); }
+  let w = Math.min(desenho.w, dispW);
+  let h = w * desenho.h / desenho.w;
+  if (h > dispH) { h = dispH; w = Math.round(h * desenho.w / desenho.h); }
   w = Math.round(w); h = Math.round(h);
   tv.style.position = 'fixed';
   tv.style.left = Math.round((vw - w) / 2) + 'px';
@@ -3315,7 +3441,7 @@ function fitTv() {
   tv.style.height = h + 'px';
   tv.style.maxHeight = 'none';   // o pai não manda mais na altura
   tv.style.maxWidth = 'none';
-  fit.style.setProperty('--s', (w / 1600).toFixed(5));
+  fit.style.setProperty('--s', (w / desenho.w).toFixed(5));
 }
 
 new ResizeObserver(fitTv).observe(document.documentElement);
@@ -3330,8 +3456,11 @@ function diagnosticoAparelho() {
   const tv = $('#tv');
   const chrome = (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1]
     || (navigator.userAgent.match(/Version\/([\d.]+)/) || [])[1] || 'desconhecido';
+  const tela = (window.screen && screen.width ? screen.width + 'x' + screen.height : 'n/d');
+  const dpr = (window.devicePixelRatio || 1).toFixed(1);
   return 'WebView ' + chrome
     + ' · janela ' + window.innerWidth + 'x' + window.innerHeight
+    + ' · tela ' + tela + ' dpr ' + dpr
     + ' · palco ' + (tv ? tv.clientWidth : 0) + 'x' + (tv ? tv.clientHeight : 0)
     + ' · aspect-ratio ' + (TEM_ASPECTO ? 'ok' : 'ausente (modo compatível)');
 }
