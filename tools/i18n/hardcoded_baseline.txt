@@ -56,7 +56,6 @@
 1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	$ESPN_BUSCA?query=
 1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	$PASTA/$nome
 1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	$PASTA/index.html
-1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	$script</head>
 1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	&limit=8&type=team
 1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	', ''')}
 1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	(URI=")([^"]+)(")
@@ -71,8 +70,7 @@
 1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/index.html
 1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/proxy
 1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	127.0.0.1
-2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	</head>
-1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	<script>window.__MARAJO_CFG__ = $cfg;</script>
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	</head>
 2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	Accept
 2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	Accept-Ranges
 4	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	Cache-Control

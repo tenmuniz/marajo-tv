@@ -76,16 +76,23 @@ object MarajoServidor {
     private fun html(ctx: Context): WebResourceResponse {
         var txt = ctx.assets.open("$PASTA/index.html").use { it.readBytes() }.toString(Charsets.UTF_8)
         val cfg = MarajoWeb.configInicial
-        if (!cfg.isNullOrBlank()) {
-            val script = "<script>window.__MARAJO_CFG__ = $cfg;</script>"
-            txt = if (txt.contains("</head>")) txt.replaceFirst("</head>", "$script</head>") else script + txt
-        }
+        if (!cfg.isNullOrBlank()) txt = injeta(txt, "window.__MARAJO_CFG__ = $cfg;")
+        // a versão que a página mostra em Ajustes é a do APK, não a do arquivo web
+        val versao = tv.own.owntv.BuildConfig.VERSION_NAME
+        txt = injeta(txt, "window.__MARAJO_VERSAO__ = ${JSONObject.quote(versao)};")
         val bytes = txt.toByteArray(Charsets.UTF_8)
         return WebResourceResponse(
             "text/html", "utf-8", 200, "OK",
             mapOf("Cache-Control" to "no-store"),
             ByteArrayInputStream(bytes),
         )
+    }
+
+    /** Põe um script no começo do `<head>` da página (ou antes dela, se não houver). */
+    private fun injeta(pagina: String, corpo: String): String {
+        val tag = "</head>"
+        val script = "<script>$corpo</script>"
+        return if (pagina.contains(tag)) pagina.replaceFirst(tag, script + tag) else script + pagina
     }
 
     // ------------------------------------------------------------------- proxy

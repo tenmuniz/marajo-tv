@@ -51,29 +51,35 @@ body{
 
 /* ---------------- fora da TV ---------------- */
 .stage{height:calc(100vh - 30px);display:flex;align-items:center;justify-content:center;padding:6px;background:#000}
+/* WebView antigo de TV não conhece aspect-ratio: a altura do palco vem do JS
+   (fitTv), e as capas usam padding. Sem isso a tela ficava preta. */
+.sem-ar .card .thumb,.sem-ar .rows .card .thumb{height:0;padding-bottom:var(--card-pb,150%)}
+.sem-ar .cards.wide .card .thumb,.sem-ar .grid.live .card .thumb{padding-bottom:56.25%}
+.sem-ar .card .thumb img{position:absolute;left:0;top:0;width:100%;height:100%}
+.sem-ar .detail .poster{height:300px}
 .tv{position:relative;width:100%;max-width:1600px;aspect-ratio:16/9;max-height:100%;
     background:var(--bg);border-radius:6px;overflow:hidden;
     box-shadow:0 0 0 1px rgba(243,244,242,.07),0 30px 80px rgba(0,0,0,.85)}
 .fit{position:absolute;top:0;left:0;width:1600px;height:900px;transform-origin:top left;transform:scale(var(--s,1))}
 
 /* ---------------- arte de fundo ---------------- */
-.art{position:absolute;inset:0;overflow:hidden;filter:brightness(calc(1 - var(--art-dim,0)))}
-.art::before{content:"";position:absolute;inset:0;
+.art{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;filter:brightness(calc(1 - var(--art-dim,0)))}
+.art::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;
   background:radial-gradient(58% 80% at 82% 4%,rgba(71,125,115,.26),transparent 64%),
              radial-gradient(46% 60% at 62% 28%,rgba(94,154,142,.10),transparent 72%),
              radial-gradient(70% 80% at 8% 108%,rgba(34,42,43,.7),transparent 72%),
              linear-gradient(158deg,#0F1617 0%,#0A0E0F 55%,#090C0D 100%)}
 .art.has-img::before{background:none}
-.art .bgimg{position:absolute;inset:0;background-size:cover;background-position:center 22%;
+.art .bgimg{position:absolute;top:0;right:0;bottom:0;left:0;background-size:cover;background-position:center 22%;
   transform:scale(1.02);animation:artIn .9s cubic-bezier(.2,.7,.3,1) both}
 @keyframes artIn{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:scale(1.02)}}
-.art .veil{position:absolute;inset:0;
+.art .veil{position:absolute;top:0;right:0;bottom:0;left:0;
   background:linear-gradient(90deg,rgba(9,12,13,.98) 0%,rgba(9,12,13,.92) 30%,rgba(9,12,13,.55) 54%,rgba(9,12,13,.06) 82%,rgba(9,12,13,0) 100%),
              linear-gradient(0deg,var(--bg) 0%,rgba(9,12,13,.75) 14%,transparent 42%),
              linear-gradient(180deg,rgba(9,12,13,.85) 0%,transparent 22%)}
 
 /* ---------------- estrutura ---------------- */
-.screen{position:absolute;inset:0;display:flex}
+.screen{position:absolute;top:0;right:0;bottom:0;left:0;display:flex}
 
 /* ---------------- menu lateral ---------------- */
 .rail{position:relative;z-index:3;width:var(--rail-w,212px);flex:0 0 var(--rail-w,212px);
@@ -208,17 +214,17 @@ body{
 /* a capa tem que ficar ACIMA do fundo de reserva (.ph é absoluto e pintaria na frente) */
 .card .thumb img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block;
   transition:transform .38s cubic-bezier(.2,.7,.3,1),filter .25s}
-.card .thumb .ph{position:absolute;inset:0;display:grid;place-items:center;
+.card .thumb .ph{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;
   color:rgba(243,244,242,.14);font-size:26px;font-weight:700;letter-spacing:2px;
   z-index:0;background:linear-gradient(155deg,var(--card),var(--surface))}
 /* véu de baixo: assenta a barra de progresso e some quando o card está em foco */
-.card .thumb::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+.card .thumb::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:2;pointer-events:none;
   border-radius:inherit;opacity:.9;transition:opacity .2s;
   background:linear-gradient(to top,rgba(9,12,13,.78) 0%,rgba(9,12,13,.30) 16%,rgba(9,12,13,0) 40%)}
 /* mesma regra para todo lugar onde existe capa + reserva */
 .detail .poster .ph,.chlogo .ph,.pvlogo .ph,.glogo .ph,.futlogo .ph,.ep .epthumb .ph{z-index:0}
 /* iniciais de reserva quando a imagem não vem ou falha */
-.chlogo .ph,.glogo .ph,.futlogo .ph{position:absolute;inset:0;display:grid;place-items:center;
+.chlogo .ph,.glogo .ph,.futlogo .ph{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;
   font-size:10px;font-weight:700;letter-spacing:.5px;color:rgba(243,244,242,.28)}
 .chlogo,.glogo,.futlogo{position:relative}
 .detail .poster img,.chlogo img,.pvlogo img,.glogo img,.futlogo img,.ep .epthumb img{
@@ -227,7 +233,7 @@ body{
 .ep .epthumb img{object-fit:cover}
 
 /* anel de contorno: desenhado em pseudo-elemento para ficar acima da capa */
-.card .thumb::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+.card .thumb::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:5;pointer-events:none;
   border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(243,244,242,.14);transition:box-shadow .2s}
 
 .card .bar{position:absolute;left:9px;right:9px;bottom:9px;height:3px;z-index:4;overflow:hidden;
@@ -265,7 +271,7 @@ body{
 
 /* fileira wide com pôster 2:3: arte desfocada atrás + capa inteira na frente.
    É o que impede o recorte aleatório no meio da imagem. */
-.card.wideart .thumb img.bg{position:absolute;inset:0;z-index:0;width:100%;height:100%;
+.card.wideart .thumb img.bg{position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;width:100%;height:100%;
   object-fit:cover;transform:scale(1.3);filter:blur(26px) saturate(1.35) brightness(.4)}
 .card.wideart .thumb img:not(.bg){object-fit:contain !important;z-index:1}
 
@@ -339,11 +345,11 @@ body{
 .sempty span{font-size:13px;color:var(--text-2);line-height:1.6}
 
 /* ---------------- painel do título ---------------- */
-.detail{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;
+.detail{position:absolute;top:0;right:0;bottom:0;left:0;z-index:6;display:flex;flex-direction:column;
   padding:0;background:var(--bg);overflow:hidden}
-.detail .dbg{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center 20%;
+.detail .dbg{position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;background-size:cover;background-position:center 20%;
   filter:blur(30px) brightness(.28);transform:scale(1.2)}
-.detail .dveil{position:absolute;inset:0;z-index:1;
+.detail .dveil{position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;
   background:linear-gradient(90deg,rgba(9,12,13,.99) 0%,rgba(9,12,13,.95) 46%,rgba(9,12,13,.8) 100%),
              linear-gradient(0deg,var(--bg) 2%,transparent 44%)}
 .detail .dscroll{position:relative;z-index:2;flex:1 1 auto;min-height:0;overflow-y:auto;
@@ -403,11 +409,11 @@ body{
 .ep .epthumb{width:96px;height:54px;flex:0 0 96px;border-radius:5px;overflow:hidden;
   background:var(--surface);position:relative;display:grid;place-items:center}
 .ep .epthumb img{width:100%;height:100%;object-fit:cover}
-.ep .epthumb .ph{position:absolute;inset:0;display:grid;place-items:center;
+.ep .epthumb .ph{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;
   font-size:10px;color:var(--text-3);letter-spacing:1px;background:var(--surface)}
 .ep .epthumb .pbar{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(243,244,242,.2);z-index:2}
 .ep .epthumb .pbar i{display:block;height:100%;background:var(--accent-soft)}
-.ep .epthumb .pl{position:absolute;inset:0;display:grid;place-items:center;z-index:3;
+.ep .epthumb .pl{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;z-index:3;
   font-size:11px;color:#fff;background:rgba(9,12,13,.45);opacity:0;transition:.15s}
 .ep:hover .epthumb .pl,.ep.focus .epthumb .pl{opacity:1}
 .detail .loading{color:var(--text-3);font-size:13px;padding:22px 0}
@@ -648,7 +654,7 @@ body{
 
 
 /* janela "onde assistir" */
-.modal{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;
+.modal{position:absolute;top:0;right:0;bottom:0;left:0;z-index:30;display:none;align-items:center;justify-content:center;
   background:rgba(5,8,9,.82);backdrop-filter:blur(6px)}
 .modal.on{display:flex}
 .modal .mbox{width:520px;max-height:76%;display:flex;flex-direction:column;background:var(--surface);
@@ -720,7 +726,7 @@ body{
 /* celular em pé: a tela deitada é a que vale (o app é 16:9) */
 .gire{display:none}
 @media (max-width:900px) and (orientation:portrait){
-  .gire{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;
+  .gire{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:10px;text-align:center;padding:32px;
     background:var(--bg)}
   .gire svg{width:44px;height:44px;fill:none;stroke:var(--accent-soft);stroke-width:1.6;
@@ -776,7 +782,7 @@ body{
 .sw.on{border-color:var(--text)}
 
 /* ---------------- player ---------------- */
-.player{position:absolute;inset:0;z-index:20;background:#000;display:none}
+.player{position:absolute;top:0;right:0;bottom:0;left:0;z-index:20;background:#000;display:none}
 .player.on{display:block}
 .player video{width:100%;height:100%;background:#000}
 .player .ptop{position:absolute;left:0;right:0;top:0;padding:22px 30px;display:flex;align-items:center;
@@ -800,7 +806,7 @@ body{
 .spinner.on{display:block}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-.player .pvcenter{position:absolute;inset:0;display:grid;place-items:center;z-index:22;
+.player .pvcenter{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;z-index:22;
   opacity:0;transition:.2s;pointer-events:none}
 .player.ctrls .pvcenter{opacity:1}
 .pvbig{width:78px;height:78px;border-radius:50%;background:rgba(9,12,13,.6);
@@ -828,7 +834,7 @@ body{
 .pico.big{min-width:54px;font-size:13px}
 .vol{width:104px;accent-color:var(--accent-soft);height:3px;cursor:pointer}
 
-.pfail{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+.pfail{position:absolute;top:0;right:0;bottom:0;left:0;display:none;align-items:center;justify-content:center;
   background:rgba(9,12,13,.94);z-index:25;text-align:center;padding:30px}
 .pfail.on{display:flex}
 .pfail b{display:block;font-size:19px;color:#fff;margin-bottom:10px;font-weight:600}
@@ -836,7 +842,7 @@ body{
 .pfail .a{display:inline-flex;margin:0 auto}
 
 /* ---------------- primeira execução ---------------- */
-.setup{position:fixed;inset:0;z-index:50;background:rgba(4,6,7,.97);display:none;
+.setup{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:rgba(4,6,7,.97);display:none;
   align-items:center;justify-content:center;backdrop-filter:blur(6px)}
 .setup.on{display:flex}
 .setup .box{width:440px;background:var(--surface);border:1px solid var(--line);border-radius:12px;

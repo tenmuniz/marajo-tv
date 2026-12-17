@@ -6,7 +6,8 @@
 const $ = (s, r = document) => r.querySelector(s);
 
 /* versão deste app — comparada com a última release do GitHub */
-const VERSAO = '0.1.0';
+// dentro do APK a versão vem do app (MarajoServidor injeta); no navegador é esta
+const VERSAO = (typeof window !== 'undefined' && window.__MARAJO_VERSAO__) || '0.1.0';
 const REPO_ATUALIZACAO = 'tenmuniz/marajo-tv';
 const P = '/proxy?u=';
 const H = '/hls?u=';
@@ -3007,6 +3008,12 @@ function renderConfig() {
         </div>
         <div id="updbox">${textoAtualizacao()}</div>
       </div>
+      <div class="cfgbox">
+        <h3>Este aparelho</h3>
+        <p style="font-size:11px;color:#79818f;line-height:1.6;word-break:break-word">
+          ${esc(diagnosticoAparelho())}
+        </p>
+      </div>
 
       <div class="cfgbox">
         <h3>Aparência</h3>
@@ -3253,13 +3260,90 @@ function focoPrimeiro() {
 function applyAccent() {
   document.documentElement.style.setProperty('--accent', ACCENT);
 }
-function fitTv() {
-  const tv = $('#tv');
-  $('#fit').style.setProperty('--s', tv.clientWidth / 1600);
+
+/* O WebView de muitas TVs é antigo e não conhece `aspect-ratio`. Sem ele o
+   palco ficava com altura 0 e a tela toda preta com só a legenda aparecendo.
+   Aqui o tamanho é sempre calculado em pixels, sem depender do CSS novo. */
+const TEM_ASPECTO = (() => {
+  // ?semar força o modo compatível: serve para testar num navegador novo
+  // exatamente o que a TV antiga vai fazer
+  if (/[?&]semar/.test(location.search) || window.__MARAJO_SEM_AR) return false;
+  try { return !!(window.CSS && CSS.supports && CSS.supports('aspect-ratio', '1 / 1')); }
+  catch { return false; }
+})();
+if (!TEM_ASPECTO) document.documentElement.classList.add('sem-ar');
+
+function razaoEmPorcento(razao) {
+  const [a, b] = String(razao || '2/3').split('/').map(n => parseFloat(n));
+  if (!a || !b) return '150%';
+  return (b / a * 100).toFixed(3) + '%';
 }
 
-new ResizeObserver(fitTv).observe($('#tv'));
+function fitTv() {
+  const tv = $('#tv');
+  const palco = document.querySelector('.stage');
+  if (!tv || !palco) return;
+  // .stage tem 6px de folga em cada lado
+  const dispW = Math.max(320, (palco.clientWidth || window.innerWidth) - 12);
+  const dispH = Math.max(180, (palco.clientHeight || window.innerHeight - 30) - 12);
+  let w = Math.min(1600, dispW);
+  let h = w * 9 / 16;
+  if (h > dispH) { h = dispH; w = Math.round(h * 16 / 9); }
+  tv.style.width = Math.round(w) + 'px';
+  tv.style.height = Math.round(Math.round(h)) + 'px';
+  $('#fit').style.setProperty('--s', (w / 1600).toFixed(5));
+}
+
+new ResizeObserver(fitTv).observe(document.querySelector('.stage'));
 window.addEventListener('resize', fitTv);
+window.addEventListener('orientationchange', () => setTimeout(fitTv, 250));
+
+/** O que este aparelho é: aparece em Ajustes e nas mensagens de erro. */
+function diagnosticoAparelho() {
+  const tv = $('#tv');
+  const chrome = (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1]
+    || (navigator.userAgent.match(/Version\/([\d.]+)/) || [])[1] || 'desconhecido';
+  return 'WebView ' + chrome
+    + ' · janela ' + window.innerWidth + 'x' + window.innerHeight
+    + ' · palco ' + (tv ? tv.clientWidth : 0) + 'x' + (tv ? tv.clientHeight : 0)
+    + ' · aspect-ratio ' + (TEM_ASPECTO ? 'ok' : 'ausente (modo compatível)');
+}
+
+/**
+ * Tela preta não diz nada a ninguém. Se a interface não montar, o motivo
+ * aparece escrito no aparelho — dá para fotografar e mandar.
+ */
+function mostraFalhaVisivel(titulo, detalhe) {
+  if (document.getElementById('falha-visivel')) return;
+  const d = document.createElement('div');
+  d.id = 'falha-visivel';
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#080A0B;color:#F3F4F2;'
+    + 'font-family:system-ui,sans-serif;padding:48px;display:flex;flex-direction:column;'
+    + 'justify-content:center;gap:14px;text-align:left';
+  d.innerHTML = '<b style="font-size:26px"></b><p style="font-size:15px;color:#A9B2B0;line-height:1.6"></p>'
+    + '<p style="font-size:12px;color:#79818f;line-height:1.6">Se esta mensagem aparecer, mande uma foto '
+    + 'dela: as duas linhas abaixo dizem o motivo.</p>';
+  d.querySelector('b').textContent = titulo;
+  d.querySelector('p').textContent = detalhe;
+  document.body.appendChild(d);
+}
+
+window.addEventListener('error', e => {
+  const m = String((e && e.message) || 'erro');
+  // falha de imagem/capa não derruba a interface, não precisa avisar
+  if (/load|resource/i.test(m) || (e && e.target && e.target !== window)) return;
+  mostraFalhaVisivel('A interface parou', m + ' · ' + diagnosticoAparelho());
+});
+
+function vigiaTela() {
+  setTimeout(() => {
+    if (document.getElementById('falha-visivel')) return;
+    const tv = $('#tv');
+    const vazio = !tv || tv.clientWidth < 100 || tv.clientHeight < 100
+      || !document.querySelectorAll('#rail [data-focus]').length;
+    if (vazio) mostraFalhaVisivel('A tela não montou', diagnosticoAparelho());
+  }, 8000);
+}
 
 /* o aviso "gire o aparelho" (celular em pé) precisa cobrir a tela inteira,
    não o retângulo 16:9 — por isso ele é preso ao .stage. */
@@ -3280,7 +3364,9 @@ async function start() {
   fitTv();
   try {
     await loadAll();
+    fitTv();   // depois do conteúdo: as fontes/capas mudam a altura disponível
     requestAnimationFrame(() => { focusEl(focusables()[0]); });
+    vigiaTela();
   } catch (e) {
     setOffline(e.message);
     setLegend('Falhou: ' + e.message);
@@ -3306,6 +3392,8 @@ function applyTune() {
   r.setProperty('--rail-w', TUNE.railw + 'px');
   r.setProperty('--art-dim', (TUNE.dim / 100).toFixed(2));
   r.setProperty('--card-ratio', TUNE.ratio);
+  // mesma proporção, em porcentagem, para o WebView antigo (ver fitTv)
+  r.setProperty('--card-pb', razaoEmPorcento(TUNE.ratio));
   r.setProperty('--show-rating', TOG.rating ? 'block' : 'none');
   const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
   set('v-title', TUNE.title); set('v-card', TUNE.card); set('v-radius', TUNE.radius);
