@@ -24,6 +24,11 @@
 1	log	app/src/main/java/tv/own/owntv/BlurredBackdropLoader.kt	blur: crop/scale/blur threw ${t.javaClass.simpleName}: ${t.message}
 1	log	app/src/main/java/tv/own/owntv/BlurredBackdropLoader.kt	blur: decodeFile returned null for $path
 1	log	app/src/main/java/tv/own/owntv/BlurredBackdropLoader.kt	blur: produceState failed: ${it.javaClass.simpleName}: ${it.message}
+1	protocol	app/src/main/java/tv/own/owntv/MainActivity.kt	ArrowDown
+1	protocol	app/src/main/java/tv/own/owntv/MainActivity.kt	ArrowLeft
+1	protocol	app/src/main/java/tv/own/owntv/MainActivity.kt	ArrowRight
+1	protocol	app/src/main/java/tv/own/owntv/MainActivity.kt	ArrowUp
+1	protocol	app/src/main/java/tv/own/owntv/MainActivity.kt	Enter
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	OwnTVHome
 1	compiler	app/src/main/java/tv/own/owntv/MainActivity.kt	RememberReturnType
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	database probe failed: $error
@@ -974,6 +979,7 @@
 2	technical	app/src/main/java/tv/own/owntv/features/update/UpdateDialog.kt	**
 2	technical	app/src/main/java/tv/own/owntv/features/update/UpdateDialog.kt	-
 2	technical	app/src/main/java/tv/own/owntv/features/update/UpdateDialog.kt	•
+1	technical	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	window.__marajoPonte = true
 2	empty	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	eq
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	eqBar$i

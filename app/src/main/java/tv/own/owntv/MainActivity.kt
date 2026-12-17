@@ -1,11 +1,14 @@
 package tv.own.owntv
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
 import androidx.room.useWriterConnection
+import android.view.KeyEvent
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -194,6 +197,40 @@ open class MainActivity : ComponentActivity() {
         worker.join(DB_PROBE_TIMEOUT_MS)
         if (error != null) Log.e(TAG, "database probe failed: $error")
         return error
+    }
+
+    /**
+     * Controle remoto na interface Marajó (WebView).
+     *
+     * Na maioria das TVs o WebView entrega as setas direto na página, mas em
+     * algumas o foco fica com o Compose e a tela de servidores não reage a nada.
+     * Aqui a mesma tecla também vai pela ponte JS: a página passa a aceitar só a
+     * ponte (`window.__marajoPonte`), então a tecla nunca conta duas vezes.
+     *
+     * A tecla não é consumida: com o teclado da TV aberto, quem tem que receber
+     * as setas é o teclado, não a página.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!tv.own.owntv.marajo.MarajoWeb.mostrarNativo &&
+            event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+        ) {
+            val nome = when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP -> "ArrowUp"
+                KeyEvent.KEYCODE_DPAD_DOWN -> "ArrowDown"
+                KeyEvent.KEYCODE_DPAD_LEFT -> "ArrowLeft"
+                KeyEvent.KEYCODE_DPAD_RIGHT -> "ArrowRight"
+                KeyEvent.KEYCODE_DPAD_CENTER,
+                KeyEvent.KEYCODE_ENTER,
+                KeyEvent.KEYCODE_NUMPAD_ENTER,
+                -> "Enter"
+                else -> null
+            }
+            val ime = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            if (nome != null && ime?.isAcceptingText != true) {
+                tv.own.owntv.marajo.MarajoWeb.mandaTecla?.invoke(nome)
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

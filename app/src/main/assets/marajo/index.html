@@ -88,30 +88,32 @@
   <div class="box">
     <h2>Conectar seu servidor</h2>
     <p class="sub">Igual ao app da TV: Xtream (endereço, usuário e senha) ou uma lista M3U.
-       Fica salvo só neste navegador.</p>
+       Fica salvo só neste aparelho.</p>
     <div class="tabs">
-      <button class="on" data-mode="xtream">Xtream</button>
-      <button data-mode="m3u">M3U</button>
-      <button data-mode="demo">Demonstração</button>
+      <button class="on" data-mode="xtream" data-focus>Xtream</button>
+      <button data-mode="m3u" data-focus>M3U</button>
+      <button data-mode="demo" data-focus>Demonstração</button>
     </div>
 
     <div id="f-xtream">
       <label>Endereço(s), um por linha</label>
-      <textarea id="i-url" rows="2" placeholder="http://servidor:8080&#10;http://outro-endereco:8080" autocomplete="off" spellcheck="false"></textarea>
+      <textarea id="i-url" rows="2" placeholder="http://servidor:8080&#10;http://outro-endereco:8080" autocomplete="off" spellcheck="false" data-focus></textarea>
       <div class="row">
-        <div><label>Usuário</label><input id="i-user" autocomplete="off"></div>
-        <div><label>Senha</label><input id="i-pass" type="password" autocomplete="off"></div>
+        <div><label>Usuário</label><input id="i-user" autocomplete="off" data-focus></div>
+        <div><label>Senha</label><input id="i-pass" type="password" autocomplete="off" data-focus></div>
       </div>
     </div>
 
     <div id="f-m3u" hidden>
       <label>Link da lista M3U</label>
-      <input id="i-m3u" placeholder="http://servidor/lista.m3u" autocomplete="off">
+      <input id="i-m3u" placeholder="http://servidor/lista.m3u" autocomplete="off" data-focus>
     </div>
 
     <div class="err" id="s-err"></div>
-    <button class="go" id="s-go">Conectar</button>
-    <button class="dz" id="s-demo">Entrar sem servidor (ver o layout)</button>
+    <p class="dica">Controle remoto: as setas escolhem o campo, o <b>OK</b> abre o teclado
+       e o <b>Voltar</b> fecha o teclado.</p>
+    <button class="go" id="s-go" data-focus>Conectar</button>
+    <button class="dz" id="s-demo" data-focus>Entrar sem servidor (ver o layout)</button>
   </div>
 
   <div class="gire" aria-hidden="true">

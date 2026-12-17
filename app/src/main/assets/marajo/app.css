@@ -863,10 +863,22 @@ body{
   font-family:inherit;transition:.13s}
 .setup button.dz:hover{color:var(--text);border-color:rgba(243,244,242,.3)}
 .setup .err{color:#E8837C;font-size:12px;margin-top:12px;min-height:16px}
+.setup .dica{font-size:10.5px;color:var(--text-3);line-height:1.5;margin-top:2px}
+.setup .dica b{color:var(--text-2);font-weight:600}
 .setup .tabs{display:flex;gap:5px;margin-bottom:4px}
 .setup .tabs button{flex:1;background:transparent;border:1px solid var(--line);color:var(--text-2);
   border-radius:6px;padding:8px;font-size:12px;cursor:pointer;font-family:inherit;transition:.13s}
 .setup .tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+
+/* controle remoto: aro de foco visível na tela de servidores (setas + OK) */
+.setup .tabs button.focus{outline:3px solid var(--accent-soft);outline-offset:2px;
+  border-color:var(--accent-soft);color:var(--text)}
+.setup .tabs button.on.focus{outline-color:var(--text)}
+.setup input.focus,.setup textarea.focus{border-color:var(--accent-soft);
+  box-shadow:0 0 0 3px rgba(94,154,142,.35)}
+.setup button.go.focus{outline:3px solid var(--accent-soft);outline-offset:3px;background:#fff}
+.setup button.dz.focus{outline:3px solid var(--accent-soft);outline-offset:3px;
+  color:var(--text);border-color:rgba(243,244,242,.3)}
 
 /* ---------------- barra de status (fora da TV) ---------------- */
 .legend{position:fixed;left:0;right:0;bottom:0;height:30px;padding:6px 16px;background:#07090A;

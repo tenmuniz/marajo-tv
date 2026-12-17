@@ -19,11 +19,6 @@ const LS = {
 };
 
 let CFG = LS.get('cfg2', null);
-/* dentro do app, os servidores já cadastrados vêm embutidos na página (MarajoServidor) */
-if (!CFG && typeof window !== 'undefined' && window.__MARAJO_CFG__) {
-  CFG = window.__MARAJO_CFG__;
-  LS.set('cfg2', CFG);
-}
 (function migraConfig() {
   const antigo = LS.get('cfg', null);
   if (!CFG && antigo && antigo.mode === 'demo') CFG = { mode: 'demo', servers: [] };
@@ -1874,12 +1869,27 @@ $('#pback').onclick = closePlayer;
 function focusables() {
   // com uma janela aberta (ex.: "onde assistir"), o foco fica preso dentro dela
   const modal = document.getElementById('futmodal');
-  const raiz = modal || document;
+  const setup = document.getElementById('setup');
+  const raiz = modal || (setup && setup.classList.contains('on') ? setup : document);
   return [...raiz.querySelectorAll('[data-focus]')].filter(el => {
     if (el.closest('[hidden]')) return false;
+    // controle remoto: o que está desligado no CSS (display:none) também fica de fora
+    if (!el.offsetParent && el.tagName !== 'BODY') return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   });
+}
+
+function ehCampo(el) {
+  return !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+}
+
+/** No app, o teclado da TV é do Android: a página só pede para abrir. */
+function pedeTeclado() {
+  try {
+    const n = window.MarajoNativo;
+    if (n && n.pedirTeclado) n.pedirTeclado();
+  } catch {}
 }
 
 function focusEl(el) {
@@ -1887,11 +1897,36 @@ function focusEl(el) {
   document.querySelectorAll('.focus').forEach(x => x.classList.remove('focus'));
   el.classList.add('focus');
   S.focus = el;
+  // Campo de texto NÃO recebe foco automático: no controle remoto isso abriria
+  // o teclado da TV a cada seta e prenderia o cursor dentro do campo. O teclado
+  // abre no OK (ver trataTecla), como em qualquer app de TV.
   el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (el.dataset && el.dataset.prev) {
     const it = findItem('live', el.dataset.prev);
     if (it) updateLivePreview(it);
   }
+}
+
+/** Primeiro item da janela que está aberta (tela de servidores, ajustes…). */
+function focaPrimeiro() {
+  const els = focusables();
+  if (els.length) focusEl(els[0]);
+}
+
+/** Formulário de servidor em primeiro plano: navegação é pela ordem dos campos. */
+function noSetup() {
+  const s = document.getElementById('setup');
+  return !!s && s.classList.contains('on') && !document.getElementById('futmodal');
+}
+
+/** Setas andam de campo em campo, na ordem em que aparecem na tela. */
+function moveLinear(dir) {
+  const els = focusables();
+  if (!els.length) return;
+  const i = els.indexOf(S.focus);
+  if (i < 0) { focusEl(els[0]); return; }
+  const passo = (dir === 'down' || dir === 'right') ? 1 : -1;
+  focusEl(els[Math.max(0, Math.min(els.length - 1, i + passo))]);
 }
 
 function center(el) {
@@ -1920,17 +1955,23 @@ function moveDir(dir) {
   if (best) focusEl(best);
 }
 
-document.addEventListener('keydown', e => {
-  const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+/* Uma função só trata a tecla, venha ela do navegador (keydown) ou do app
+   (controle remoto da TV pela ponte nativa). Sem isso a tela de servidores
+   ficava parada: seta não move foco e OK não clica em nada no WebView. */
+function trataTecla(key, ev) {
+  const pd = () => { if (ev) ev.preventDefault(); };
+  const ativo = document.activeElement;
+  const typing = ehCampo(ativo);
+
   if ($('#player').classList.contains('on')) {
-    if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); closePlayer(); return; }
-    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); togglePlay(); return; }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); pular(-10); return; }
-    if (e.key === 'ArrowRight') { e.preventDefault(); pular(10); return; }
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      e.preventDefault();
+    if (key === 'Escape' || key === 'Backspace') { pd(); closePlayer(); return; }
+    if (key === ' ' || key === 'Enter') { pd(); togglePlay(); return; }
+    if (key === 'ArrowLeft') { pd(); pular(-10); return; }
+    if (key === 'ArrowRight') { pd(); pular(10); return; }
+    if (key === 'ArrowUp' || key === 'ArrowDown') {
+      pd();
       const v = $('#video');
-      v.volume = Math.max(0, Math.min(1, v.volume + (e.key === 'ArrowUp' ? .1 : -.1)));
+      v.volume = Math.max(0, Math.min(1, v.volume + (key === 'ArrowUp' ? .1 : -.1)));
       $('#vol').value = String(Math.round(v.volume * 100));
       mostraControles();
       return;
@@ -1938,24 +1979,57 @@ document.addEventListener('keydown', e => {
     mostraControles();
     return;
   }
+
   if (typing) {
-    if (e.key === 'Escape') { document.activeElement.blur(); e.preventDefault(); }
+    // dentro do campo, as setas são do teclado da TV; sair é com Voltar/Esc
+    if (key === 'Escape') { ativo.blur(); pd(); return; }
+    // OK num campo de uma linha fecha o teclado e devolve o foco à navegação
+    if (key === 'Enter' && ativo.tagName === 'INPUT') { ativo.blur(); pd(); return; }
     return;
   }
+
   const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-  if (map[e.key]) { e.preventDefault(); moveDir(map[e.key]); return; }
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    if (S.focus) S.focus.click();
+  if (map[key]) {
+    pd();
+    // nada em foco (primeira abertura, troca de tela): marca o primeiro item
+    if (!S.focus || !document.contains(S.focus) || !S.focus.classList.contains('focus')) focaPrimeiro();
+    // formulário de servidor: ordem dos campos, não posição na tela — num
+    // formulário a seta para baixo tem que ir para o campo de baixo
+    else if (noSetup()) moveLinear(map[key]);
+    else moveDir(map[key]);
     return;
   }
-  if (e.key === 'Escape' || e.key === 'Backspace') {
+  if (key === 'Enter') {
+    pd();
+    const alvo = S.focus && document.contains(S.focus) ? S.focus : null;
+    if (!alvo) { focaPrimeiro(); return; }
+    if (ehCampo(alvo)) {
+      try { alvo.focus({ preventScroll: true }); } catch { alvo.focus(); }
+      pedeTeclado();
+      return;
+    }
+    alvo.click();
+    return;
+  }
+  if (key === 'Escape' || key === 'Backspace') {
+    if (ehCampo(ativo)) { ativo.blur(); pd(); return; }
     if (document.getElementById('futmodal')) { fechaTransmissoes(); return; }
     if (S.detail) { closeDetail(); return; }
     if (S.stack.length) { const s = S.stack.pop(); S.section = s; render(); }
     else go('home');
   }
+}
+
+document.addEventListener('keydown', e => {
+  // no app quem manda a tecla é a ponte nativa (senão ela contaria duas vezes)
+  if (window.__marajoPonte && e.isTrusted) return;
+  trataTecla(e.key, e);
 });
+
+/** Chamada pelo app quando o controle manda seta/OK. */
+window.__marajoTecla = function (nome) {
+  try { trataTecla(nome, null); } catch (err) { /* tecla nunca derruba a tela */ }
+};
 
 
 
@@ -3064,6 +3138,7 @@ function abrirEditor(id) {
   } else {
     $('#i-url').value = ''; $('#i-user').value = ''; $('#i-pass').value = ''; $('#i-m3u').value = '';
   }
+  focaPrimeiro();
 }
 
 /* ------------------------------- setup ----------------------------- */
@@ -3073,6 +3148,7 @@ let editorDeConfig = false;   // aberto por Ajustes: não pode oferecer "entrar 
 function openSetup() {
   editorDeConfig = false;
   $('#setup').classList.add('on'); $('#s-err').textContent = ''; syncSetup();
+  focaPrimeiro();   // controle remoto: já entra com o primeiro item marcado
 }
 function closeSetup() { $('#setup').classList.remove('on'); }
 function syncSetup() {
@@ -3088,7 +3164,9 @@ function syncSetup() {
   $('#s-demo').style.display = editorDeConfig ? 'none' : '';
 }
 
-document.querySelectorAll('.setup .tabs button').forEach(b => b.onclick = () => { setupMode = b.dataset.mode; syncSetup(); });
+document.querySelectorAll('.setup .tabs button').forEach(b => b.onclick = () => {
+  setupMode = b.dataset.mode; syncSetup(); focusEl(b);
+});
 
 $('#s-demo').onclick = () => { CFG = { mode: 'demo', servers: [] }; LS.set('cfg2', CFG); closeSetup(); start(); };
 $('#s-go').onclick = async () => {

@@ -139,6 +139,7 @@
 1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	null
 2	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	semeado
 1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	true
+1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	window.__marajoTecla && window.__marajoTecla(${JSONObject.quote(nome)})
 1	app/src/main/java/tv/own/owntv/ui/components/ColorPicker.kt	#%06X
 1	app/src/main/java/tv/own/owntv/ui/components/TextInputDialog.kt	\0
 1	app/src/main/java/tv/own/owntv/ui/components/TvImeMetrics.kt	$trigger visible=${next.visible} source=${next.source} displayH=$displayHeight

@@ -28,6 +28,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.viewinterop.AndroidView
 import okhttp3.OkHttpClient
+import org.json.JSONObject
 import org.koin.core.context.GlobalContext
 
 /**
@@ -106,6 +107,9 @@ fun MarajoWebScreen(modifier: Modifier = Modifier) {
                 settings.setSupportZoom(false)
                 isFocusable = true
                 isFocusableInTouchMode = true
+                // a página passa a receber as teclas pela ponte nativa (MainActivity);
+                // sem esta marca ela contaria a mesma seta duas vezes
+                val ponteAtiva = "window.__marajoPonte = true"
                 webViewClient = object : WebViewClient() {
                     override fun shouldInterceptRequest(
                         view: WebView,
@@ -114,6 +118,16 @@ fun MarajoWebScreen(modifier: Modifier = Modifier) {
 
                     override fun onPageFinished(view: WebView, url: String) {
                         carregou = true
+                        view.evaluateJavascript(ponteAtiva, null)
+                        // depois de um recarregamento a ponte é a mesma instância de WebView
+                        MarajoWeb.mandaTecla = { nome ->
+                            view.post {
+                                view.evaluateJavascript(
+                                    "window.__marajoTecla && window.__marajoTecla(${JSONObject.quote(nome)})",
+                                    null,
+                                )
+                            }
+                        }
                     }
 
                     override fun onReceivedError(
@@ -125,13 +139,25 @@ fun MarajoWebScreen(modifier: Modifier = Modifier) {
                     }
                 }
                 webChromeClient = WebChromeClient()
-                // ponte para a página poder voltar ao app nativo (Ajustes › Aplicativo)
+                // ponte para a página: voltar ao app nativo (Ajustes › Aplicativo) e
+                // abrir o teclado da TV quando um campo de texto é escolhido
+                val vista = this
                 addJavascriptInterface(object {
                     @android.webkit.JavascriptInterface
                     fun abrirAppNativo() {
-                        post {
+                        vista.post {
                             MarajoWeb.mostrarNativo = true
                             atividade?.recreate()
+                        }
+                    }
+
+                    @android.webkit.JavascriptInterface
+                    fun pedirTeclado() {
+                        vista.post {
+                            vista.requestFocus()
+                            val ime = contexto.getSystemService(Context.INPUT_METHOD_SERVICE)
+                                as? android.view.inputmethod.InputMethodManager
+                            ime?.showSoftInput(vista, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
                         }
                     }
                 }, "MarajoNativo")
@@ -141,6 +167,10 @@ fun MarajoWebScreen(modifier: Modifier = Modifier) {
             }
         },
     )
+
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { MarajoWeb.mandaTecla = null }
+    }
 
     BackHandler {
         val w = web ?: run { atividade?.finish(); return@BackHandler }
@@ -171,4 +201,12 @@ object MarajoWeb {
     /** Ligado pela tecla Menu: nesta sessão o app mostra a interface nativa. */
     @Volatile
     var mostrarNativo: Boolean = false
+
+    /**
+     * Manda uma tecla do controle para a página (`ArrowUp`, `Enter`…).
+     * Fica nulo enquanto a interface Marajó não está na tela — ver
+     * `MainActivity.dispatchKeyEvent`.
+     */
+    @Volatile
+    var mandaTecla: ((String) -> Unit)? = null
 }
