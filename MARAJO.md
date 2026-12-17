@@ -1,0 +1,65 @@
+# Marajó TV
+
+Player de IPTV para Android TV, feito a partir do [OwnTV](https://github.com/ahXN00/OwnTV) (GPLv3).
+Projeto **separado** do MunizFlix — nada do app antigo é alterado por este repositório.
+
+## O que foi mudado em relação ao OwnTV
+
+| Item | Antes | Agora |
+|---|---|---|
+| Nome do app | OwnTV | **Marajó TV** (`app/src/main/res/values/strings.xml`) |
+| Pacote | `tv.own.owntv` | **`br.com.marajotv`** (`app/build.gradle.kts`) |
+| Namespace Kotlin | `tv.own.owntv` | mantido — é só o R gerado, não aparece ao usuário |
+
+O pacote diferente é de propósito: o Marajó TV instala **lado a lado** com o MunizFlix
+(`br.com.munizflix.tv`) na mesma TV, sem substituir nem apagar dados de ninguém.
+
+## Base: tag `v5.2.2`, não o `master`
+
+O `master` do OwnTV está **na frente** do `core` publicado no Maven dele: o autor desenvolve
+apontando para o código local do core (`owntv.corePath`), e o `master` referencia classes
+(`SkipSegmentController`, `DownloadDestination`…) que ainda não existem no artefato `1.0.72`.
+Compilar o `master` de fora dá centenas de "Unresolved reference".
+
+Por isso este projeto parte da tag **`v5.2.2`** (a última release estável), que fixa o core em
+`1.0.71` — a versão publicada que combina com o código daquele ponto. Para atualizar no futuro:
+esperar uma release nova e repetir o rebrand sobre a tag dela.
+
+## Como colocar os servidores
+
+No app: **Fontes → adicionar**. Aceita:
+
+- **Xtream Codes** — endereço, usuário e senha
+- **M3U** — link ou arquivo local
+- **Stalker / Ministra** — portal e MAC
+
+Dá para cadastrar várias listas ao mesmo tempo.
+
+## Login por código (M0000) — ainda não ligado
+
+O cliente do painel Supabase já está escrito e testado em `extras/marajo-login/MarajoAccess.kt.txt`,
+**fora do build** de propósito. Ele lê o código (`device_activate`), prende ao aparelho e devolve o
+servidor do cliente. Para ligar depois: mover o arquivo para `app/src/main/java/tv/own/owntv/marajotv/`,
+remover o sufixo `.txt` e chamar a tela de acesso antes do `OwnTVShell` em `MainActivity.kt`.
+
+## Build
+
+```powershell
+cd C:\Users\muniz\Desktop\MarajoTV
+$env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
+.\gradlew :app:assembleStandardDebug
+```
+
+O APK sai em `app/build/outputs/apk/standard/debug/`.
+
+Requisitos: JDK 21+ (o Gradle baixa o toolchain 25 sozinho), Android SDK com a plataforma 37
+(baixada automaticamente na primeira build).
+
+## Layout
+
+Ver [MANUAL-LAYOUT.md](MANUAL-LAYOUT.md).
+
+## Licença
+
+GPLv3, herdada do OwnTV. Qualquer APK distribuído a partir deste código precisa continuar GPLv3
+com o código-fonte disponível.

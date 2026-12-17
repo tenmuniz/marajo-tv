@@ -1,3 +1,15 @@
+# Marajó TV
+
+Player de IPTV para Android TV e celular, com atualização automática pelo próprio app.
+Fork do [OwnTV](https://github.com/ahXN00/OwnTV) (GPLv3) — os detalhes do fork, o que mudou
+e como gerar uma versão nova estão em [MARAJO.md](MARAJO.md).
+
+- **Pacote:** `br.com.marajotv` (instala junto com o MunizFlix, não substitui)
+- **Atualização:** Configurações → *Verificar atualizações*
+- **Nova versão:** criar uma tag `v0.2.0` e dar push — o Actions monta e publica o APK
+
+---
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="extras/brand/app-logos/logo_eggshell_light.png">

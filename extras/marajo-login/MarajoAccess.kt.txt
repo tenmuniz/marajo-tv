@@ -1,0 +1,270 @@
+package tv.own.owntv.marajotv
+
+import android.content.Context
+import android.provider.Settings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * MARAJÓ TV — liberação de acesso por código, igual à do painel MunizFlix.
+ *
+ * O cliente digita o código (ex.: M1234) uma vez. O app manda o código + a identificação
+ * deste aparelho para o painel (Supabase) e recebe de volta o servidor de IPTV daquele
+ * cliente (endereço, usuário e senha). Nada de servidor fica dentro do APK.
+ *
+ * Regras herdadas do app original:
+ *  - o código fica preso ao primeiro aparelho que o usar;
+ *  - o app confere o acesso ao abrir e de tempos em tempos;
+ *  - sem internet, continua funcionando por até [GRACE_MS] desde a última confirmação.
+ */
+object MarajoPanel {
+    /** Painel (Supabase) — as mesmas funções RPC que o MunizFlix usa. */
+    const val URL_BASE = "https://dnrwutpvpdnatbqasskc.supabase.co/rest/v1/rpc/"
+    const val ANON_KEY = "sb_publishable_pvZJgJK3G5C7eJcKRdCCNQ_iBVhgbRc"
+
+    /** Sem falar com o painel, o app funciona por 24 h desde o último "ok". */
+    const val GRACE_MS = 24L * 60 * 60 * 1000
+}
+
+/** O servidor de IPTV que o painel devolveu para este cliente. */
+data class MarajoServer(val url: String, val user: String, val pass: String)
+
+/** O que fica guardado no aparelho depois de um acesso liberado. */
+data class MarajoTicket(
+    val code: String,
+    val okAt: Long,
+    val name: String?,
+    val expires: String?,
+    val server: MarajoServer,
+)
+
+/** Resultado de uma tentativa de ativação/checagem. */
+sealed interface MarajoResult {
+    data class Ok(val ticket: MarajoTicket) : MarajoResult
+
+    /** Acesso existe, mas está vencido/desligado/preciso de ação do suporte. */
+    data class Denied(val reason: String) : MarajoResult
+
+    /** Não deu para falar com o painel (internet, DNS, timeout). */
+    data class Offline(val detail: String) : MarajoResult
+}
+
+object MarajoStore {
+    private const val PREF = "marajo_access"
+    private const val K_CODE = "code"
+    private const val K_OK_AT = "okAt"
+    private const val K_NAME = "name"
+    private const val K_EXP = "expires"
+    private const val K_URL = "url"
+    private const val K_USER = "user"
+    private const val K_PASS = "pass"
+
+    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+
+    fun read(c: Context): MarajoTicket? {
+        val p = prefs(c)
+        val code = p.getString(K_CODE, null) ?: return null
+        val url = p.getString(K_URL, null) ?: return null
+        val user = p.getString(K_USER, null) ?: return null
+        val pass = p.getString(K_PASS, null) ?: return null
+        return MarajoTicket(
+            code = code,
+            okAt = p.getLong(K_OK_AT, 0L),
+            name = p.getString(K_NAME, null),
+            expires = p.getString(K_EXP, null),
+            server = MarajoServer(url, user, pass),
+        )
+    }
+
+    fun save(c: Context, t: MarajoTicket) {
+        prefs(c).edit()
+            .putString(K_CODE, t.code)
+            .putLong(K_OK_AT, t.okAt)
+            .putString(K_NAME, t.name)
+            .putString(K_EXP, t.expires)
+            .putString(K_URL, t.server.url)
+            .putString(K_USER, t.server.user)
+            .putString(K_PASS, t.server.pass)
+            .apply()
+    }
+
+    fun clear(c: Context) = prefs(c).edit().clear().apply()
+
+    /** Marca a confirmação como velha, sem apagar os dados do servidor (usado quando o acesso cai). */
+    fun expire(c: Context, reason: String?) {
+        val t = read(c) ?: return
+        prefs(c).edit()
+            .putLong(K_OK_AT, 0L)
+            .putString(K_NAME, t.name ?: reason)
+            .apply()
+    }
+
+    /** Ainda vale entrar sem internet? (24 h desde o último "ok") */
+    fun graceOk(c: Context): Boolean {
+        val t = read(c) ?: return false
+        if (t.okAt <= 0L) return false
+        return System.currentTimeMillis() - t.okAt < MarajoPanel.GRACE_MS
+    }
+}
+
+/** Identidade deste aparelho — o código fica preso a ela no painel. */
+object MarajoDevice {
+    private const val BASE32 = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ" // sem 0/O/1/I
+
+    fun id(c: Context): String {
+        val raw = runCatching {
+            Settings.Secure.getString(c.contentResolver, Settings.Secure.ANDROID_ID)
+        }.getOrNull().orEmpty()
+        val clean = raw.lowercase().replace(Regex("[^a-z0-9]"), "")
+        // Alguns aparelhos devolvem vazio ou o valor fixo de emulador: cai para um id aleatório guardado.
+        val stable = if (clean.isEmpty() || clean == "9774d56d682e549c") {
+            val p = c.applicationContext.getSharedPreferences("marajo_device", Context.MODE_PRIVATE)
+            p.getString("id", null) ?: randomId(p)
+        } else {
+            clean
+        }
+        return "mf-" + stable.padEnd(16, '0').take(48)
+    }
+
+    private fun randomId(p: android.content.SharedPreferences): String {
+        val bytes = ByteArray(12)
+        java.security.SecureRandom().nextBytes(bytes)
+        val v = bytes.joinToString("") { "%02x".format(it) }
+        p.edit().putString("id", v).apply()
+        return v
+    }
+
+    /** Número curto que aparece na tela/painel (ex.: TV-7K3P). */
+    fun tag(deviceId: String): String {
+        var h = 0x811c9dc5.toInt()
+        for (ch in (deviceId + "#mf")) {
+            h = h xor ch.code
+            h = (h * 0x01000193)
+        }
+        var v = h.toLong() and 0xffffffffL
+        val sb = StringBuilder("TV-")
+        repeat(4) {
+            sb.append(BASE32[(v % 32).toInt()])
+            v /= 32
+        }
+        return sb.toString()
+    }
+
+    /** Nome do aparelho para o painel mostrar onde o cliente está. */
+    fun model(): String = (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL)
+        .trim()
+        .replaceFirstChar { it.uppercase() }
+        .take(80)
+}
+
+/**
+ * Cliente do painel. Todas as chamadas são POST JSON com a chave pública no cabeçalho `apikey`,
+ * exatamente como o app original faz.
+ */
+object MarajoApi {
+
+    private const val TAG = "MarajoAccess"
+
+    private suspend fun post(fn: String, body: JSONObject): JSONObject? = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
+        try {
+            conn = (URL(MarajoPanel.URL_BASE + fn).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15_000
+                readTimeout = 20_000
+                doOutput = true
+                setRequestProperty("apikey", MarajoPanel.ANON_KEY)
+                setRequestProperty("Content-Type", "application/json")
+            }
+            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                android.util.Log.w(TAG, "painel $fn respondeu $code: ${text.take(200)}")
+                return@withContext JSONObject().put("__http", code)
+            }
+            if (text.isBlank()) return@withContext null
+            runCatching { JSONObject(text) }.getOrNull()
+        } catch (e: Exception) {
+            android.util.Log.w(TAG, "painel $fn falhou: ${e.message}")
+            null
+        } finally {
+            runCatching { conn?.disconnect() }
+        }
+    }
+
+    private fun bodyFor(code: String, c: Context, withIdentity: Boolean): JSONObject {
+        val id = MarajoDevice.id(c)
+        return JSONObject().apply {
+            put("p_code", code.trim().uppercase())
+            put("p_device", id)
+            if (withIdentity) {
+                put("p_tag", MarajoDevice.tag(id))
+                put("p_model", MarajoDevice.model())
+            }
+            put("p_version", tv.own.owntv.BuildConfig.VERSION_NAME)
+            put("p_sig", JSONObject.NULL)
+            put("p_plat", "android")
+        }
+    }
+
+    /** Lê o objeto `server` da resposta do painel. */
+    private fun server(json: JSONObject?): MarajoServer? {
+        val srv = json?.optJSONObject("server") ?: return null
+        val list = srv.optJSONArray("servers")
+        val url = (if (list != null && list.length() > 0) list.optString(0) else srv.optString("url"))
+            .trim().trimEnd('/')
+        val user = srv.optString("user").trim()
+        val pass = srv.optString("pass").trim()
+        if (url.isEmpty() || user.isEmpty() || pass.isEmpty()) return null
+        if (!url.startsWith("http")) return null
+        return MarajoServer(url, user, pass)
+    }
+
+    private fun result(json: JSONObject?, code: String): MarajoResult {
+        if (json == null) {
+            return MarajoResult.Offline("Não consegui falar com o servidor. Confira a internet do aparelho.")
+        }
+        if (json.has("__http")) {
+            val http = json.optInt("__http")
+            return MarajoResult.Offline("O servidor respondeu $http. Tente de novo em instantes.")
+        }
+        val status = json.optString("status").lowercase()
+        val srv = server(json)
+        if (status == "ok" && srv != null) {
+            return MarajoResult.Ok(
+                MarajoTicket(
+                    code = code.trim().uppercase(),
+                    okAt = System.currentTimeMillis(),
+                    name = json.optString("name").ifBlank { null },
+                    expires = json.optString("expires_at").ifBlank { null },
+                    server = srv,
+                ),
+            )
+        }
+        val reason = when (status) {
+            "ok" -> "O painel liberou o acesso mas não mandou o servidor. Fale com o suporte."
+            "expired" -> "O acesso deste cliente venceu. Fale com o suporte."
+            "off" -> "O acesso está desativado no painel."
+            "unlinked" -> "Código não encontrado. Confira os números e tente de novo."
+            "invalid" -> "Código inválido."
+            "taken" -> "Esse código já está preso a outro aparelho."
+            "wait" -> "Muitas tentativas seguidas. Espere alguns minutos."
+            "badapp" -> "Esta versão do app não está autorizada no painel."
+            else -> "Não consegui validar o código (${status.ifBlank { "sem resposta" }})."
+        }
+        return MarajoResult.Denied(reason)
+    }
+
+    /** Primeira liberação: código + identificação do aparelho. */
+    suspend fun activate(code: String, c: Context): MarajoResult =
+        result(post("device_activate", bodyFor(code, c, withIdentity = true)), code)
+
+    /** Revalidação: confirma que o acesso continua valendo. */
+    suspend fun check(code: String, c: Context): MarajoResult =
+        result(post("device_check", bodyFor(code, c, withIdentity = false)), code)
+}

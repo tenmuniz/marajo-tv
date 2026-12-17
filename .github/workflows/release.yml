@@ -1,0 +1,109 @@
+name: Release Marajó TV
+
+# Uma tag v* gera o APK assinado e publica na release.
+# É isso que faz o botão "Verificar atualizações" do app encontrar a versão nova
+# sozinho, na TV ou no celular — sem precisar mandar APK na mão.
+#
+#    git tag v0.2.0 && git push origin v0.2.0
+#
+# Requisitos (Secrets do repositório):
+#   KEYSTORE_BASE64     — o arquivo marajo.jks em base64
+#   KEYSTORE_PASSWORD   — a senha do keystore
+#   KEY_ALIAS           — alias da chave (marajo)
+#   KEY_PASSWORD        — a senha da chave (a mesma do keystore)
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'   # igual a gradle/gradle-daemon-jvm.properties
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Versão (vem da tag)
+        id: ver
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            NAME="${GITHUB_REF_NAME#v}"
+          else
+            NAME="0.0.${GITHUB_RUN_NUMBER}"
+          fi
+          IFS='.' read -r MA MI PA <<< "$NAME"
+          CODE=$(( ${MA:-0} * 10000 + ${MI:-0} * 100 + ${PA:-0} ))
+          [ "$CODE" -gt 0 ] || CODE=1
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Versão: $NAME (code $CODE)"
+
+      - name: Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Falta o secret KEYSTORE_BASE64 — sem ele o APK sai com assinatura de debug e a TV recusa a atualização."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/marajo.jks"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/marajo.jks" >> "$GITHUB_ENV"
+
+      - name: Build APK assinado
+        env:
+          VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VERSION_CODE: ${{ steps.ver.outputs.code }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --stacktrace
+          ls -la app/build/outputs/apk/standard/release/
+
+      - name: Empacotar
+        run: |
+          mkdir -p dist
+          V="${{ steps.ver.outputs.name }}"
+          ARM=$(ls app/build/outputs/apk/standard/release/*.apk | head -n1)
+          cp "$ARM" "dist/MarajoTV-v$V.apk"
+          cp "$ARM" "dist/MarajoTV.apk"          # link fixo: sempre a última versão
+          X86=$(ls app/build/outputs/apk/x86_64/release/*.apk 2>/dev/null | head -n1 || true)
+          if [ -n "$X86" ]; then cp "$X86" "dist/MarajoTV-x86_64-v$V.apk"; fi
+          ls -la dist/
+          # conferir que saiu assinado com a chave certa, não com a de debug
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$APKSIGNER" verify --print-certs dist/MarajoTV.apk | head -3
+
+      - name: Publicar release
+        uses: softprops/action-gh-release@v3
+        with:
+          name: Marajó TV ${{ github.ref_name }}
+          files: dist/*.apk
+          body: |
+            Versão ${{ steps.ver.outputs.name }} do Marajó TV.
+
+            No app: **Configurações → Verificar atualizações**.
+          generate_release_notes: false

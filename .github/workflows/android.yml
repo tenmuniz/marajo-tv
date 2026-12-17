@@ -9,7 +9,8 @@ name: Android CI
 on:
   push:
     branches: [ main ]
-    tags: [ "v*" ]
+    # Marajó TV: as tags são tratadas por .github/workflows/release.yml.
+    # Deixar as duas publicando criaria duas releases para a mesma tag.
   pull_request:
     branches: [ main ]
   workflow_dispatch:
