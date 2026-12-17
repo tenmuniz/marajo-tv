@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marajó TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div class="stage">
+  <div class="tv" id="tv">
+    <div class="fit" id="fit">
+      <div class="art" id="art"></div>
+
+      <div class="screen">
+        <nav class="rail" id="rail"></nav>
+        <div class="main">
+          <div class="content">
+            <div class="quicktop" id="quicktop"></div>
+            <div class="hero" id="hero"></div>
+          </div>
+          <div class="rows" id="rows"></div>
+          <div class="livewrap" id="livewrap" hidden></div>
+          <div class="config" id="configwrap" hidden></div>
+          <div class="gridwrap" id="gridwrap" hidden>
+            <div class="gtitle" id="gtitle"></div>
+            <div class="cats" id="cats"></div>
+            <div class="grid" id="grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail" id="detail" hidden></div>
+
+      <div class="player" id="player">
+        <video id="video" playsinline></video>
+        <div class="spinner" id="spin"></div>
+        <div class="pvcenter" id="pvcenter"><div class="pvbig" id="pvbig">▶</div></div>
+
+        <div class="pfail" id="pfail">
+          <div>
+            <b id="pfail-title">Não abriu</b>
+            <p id="pfail-txt"></p>
+            <div class="a primary" id="pfail-back">◀ Voltar</div>
+          </div>
+        </div>
+
+        <div class="ptop" id="ptop">
+          <div class="ptop-txt">
+            <b id="ptitle">—</b>
+            <small id="psub"></small>
+            <span class="pnow" id="pnow" hidden></span>
+          </div>
+          <div class="pbtn"><div class="a" id="pback">◀ Voltar</div></div>
+        </div>
+
+        <div class="pbot" id="pbot">
+          <div class="pseek" id="pseek">
+            <span id="tcur">00:00</span>
+            <input type="range" id="seek" min="0" max="1000" value="0" step="1">
+            <span id="tdur">00:00</span>
+          </div>
+          <div class="plive" id="plive" hidden><i></i> AO VIVO</div>
+          <div class="pctl">
+            <div class="pico" id="pback10">−10</div>
+            <div class="pico big" id="pplay">❚❚</div>
+            <div class="pico" id="pfwd10">+10</div>
+            <div class="pico" id="pmute">🔊</div>
+            <input type="range" id="vol" class="vol" min="0" max="100" value="100">
+            <div class="pico" id="pfull">⛶</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span id="legend-txt">Carregando…</span>
+    <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> navegar · <kbd>Enter</kbd> abrir · <kbd>Esc</kbd> voltar</span>
+  </div>
+</div>
+
+<div class="setup" id="setup">
+  <div class="box">
+    <h2>Conectar seu servidor</h2>
+    <p class="sub">Igual ao app da TV: Xtream (endereço, usuário e senha) ou uma lista M3U.
+       Fica salvo só neste navegador.</p>
+    <div class="tabs">
+      <button class="on" data-mode="xtream">Xtream</button>
+      <button data-mode="m3u">M3U</button>
+      <button data-mode="demo">Demonstração</button>
+    </div>
+
+    <div id="f-xtream">
+      <label>Endereço(s), um por linha</label>
+      <textarea id="i-url" rows="2" placeholder="http://servidor:8080&#10;http://outro-endereco:8080" autocomplete="off" spellcheck="false"></textarea>
+      <div class="row">
+        <div><label>Usuário</label><input id="i-user" autocomplete="off"></div>
+        <div><label>Senha</label><input id="i-pass" type="password" autocomplete="off"></div>
+      </div>
+    </div>
+
+    <div id="f-m3u" hidden>
+      <label>Link da lista M3U</label>
+      <input id="i-m3u" placeholder="http://servidor/lista.m3u" autocomplete="off">
+    </div>
+
+    <div class="err" id="s-err"></div>
+    <button class="go" id="s-go">Conectar</button>
+    <button class="dz" id="s-demo">Entrar sem servidor (ver o layout)</button>
+  </div>
+
+  <div class="gire" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9a9 9 0 0 0 2 5"/></svg>
+    <b>Gire o aparelho</b>
+    <span>O Marajó TV foi desenhado para a tela deitada — TV, computador ou celular na horizontal.</span>
+  </div>
+</div>
+
+<script src="hls.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -237,6 +237,17 @@ open class MainActivity : ComponentActivity() {
         }
         Perf.stamp("db-probed") // main thread was blocked here: everything above is pre-composition
         setContent {
+            // Interface Marajó: a mesma tela da versão web, rodando dentro do app (WebView em
+            // http://127.0.0.1:8642, servido por MarajoServidor). É a tela padrão a partir daqui;
+            // a tecla Menu devolve a interface nativa do OwnTV nesta sessão, para o que o navegador
+            // embutido não faz (MKV, guia, gravação).
+            if (!tv.own.owntv.marajo.MarajoWeb.mostrarNativo) {
+                contentReady = true
+                startupSettled = true
+                tv.own.owntv.marajo.MarajoWebScreen()
+                return@setContent
+            }
+
             // First composition pass — splits "process start → Compose is running" from
             // "Compose is running → the destination's data arrived".
             // Deliberately a Unit-returning remember: the point is the side effect happening DURING

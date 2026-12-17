@@ -55,6 +55,24 @@ O APK sai em `app/build/outputs/apk/standard/debug/`.
 Requisitos: JDK 21+ (o Gradle baixa o toolchain 25 sozinho), Android SDK com a plataforma 37
 (baixada automaticamente na primeira build).
 
+## Interface Marajó (a tela do app)
+
+Desde a v0.3.0 o app abre na **mesma interface da versão web**, dentro de um WebView:
+`MarajoWebScreen` carrega `http://127.0.0.1:8642/`, endereço que só existe dentro do app.
+`MarajoServidor` responde cada pedido com os arquivos de `app/src/main/assets/marajo/` e faz
+as chamadas de verdade pelo OkHttp do app (proxy do painel, HLS reescrito, ESPN), no lugar
+do `serve.py` da versão web.
+
+- **Fonte da verdade:** `C:\Users\muniz\Desktop\OTT-ANALISE\preview\web` (`index.html`,
+  `app.css`, `app.js`). Depois de mexer lá, copie os três para `app/src/main/assets/marajo/`
+  e troque o `<script src="hls.min.js">` (a página no navegador usa a CDN).
+- **Servidores:** `MarajoFontes` lê as fontes já cadastradas no app e injeta como
+  `window.__MARAJO_CFG__` na primeira abertura — não é preciso digitar de novo.
+- **Voltar para o app nativo:** tecla **Menu** do controle, ou Ajustes → Aplicativo →
+  "abrir app nativo". O nativo toca MKV e tem guia/gravação; a escolha vale para a sessão.
+- **Rede de segurança:** se a página não carregar em 15 s (ou der erro no frame principal),
+  o app volta sozinho para a interface nativa, em vez de ficar num quadro preto.
+
 ## Layout
 
 Ver [MANUAL-LAYOUT.md](MANUAL-LAYOUT.md).

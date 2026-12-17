@@ -37,6 +37,108 @@
 2	app/src/main/java/tv/own/owntv/features/settings/VideoPlayerSettingsScreen.kt	#FFFFFF
 1	app/src/main/java/tv/own/owntv/features/shell/components/MediaDetailsScreen.kt	\0
 1	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	github.com/tenmuniz/marajo-tv
+1	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	Lista ${i + 1}
+1	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	Servidor ${i + 1}
+2	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	id
+2	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	m3u
+2	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	mode
+2	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	name
+2	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	on
+1	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	pass
+2	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	servers
+2	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	srv${i + 1}
+1	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	url
+1	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	user
+1	app/src/main/java/tv/own/owntv/marajo/MarajoFontes.kt	xtream
+3	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	\0
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	#
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	$ESPN$rota/scoreboard?dates=$dia
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	$ESPN_BUSCA?query=
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	$PASTA/$nome
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	$PASTA/index.html
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	$script</head>
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	&limit=8&type=team
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	', ''')}
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	(URI=")([^"]+)(")
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/app.css
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/app.js
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/escudo
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/espn
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/hls
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/hls.min.js
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/hls?u=
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/index.html
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	/proxy
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	127.0.0.1
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	</head>
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	<script>window.__MARAJO_CFG__ = $cfg;</script>
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	Accept
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	Accept-Ranges
+4	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	Cache-Control
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	Content-Length
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	Content-Range
+3	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	Content-Type
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	If-None-Match
+5	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	OK
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	Range
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	UTF-8
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	\\p{Mn}+
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	^[a-z]+(/[a-z0-9.]+){0,2}$
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	^\\d{8}$
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	app.css
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	app.js
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	application/javascript
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	application/json
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	application/octet-stream
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	application/vnd.apple.mpegurl
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	d
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	default
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	displayName
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	erro
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	escudo|
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	espn|$rota|$dia
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	falhou
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	hls.min.js
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	href
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	http
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	http://
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	http://$HOST:$PORTA/
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	https://
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	https://site.api.espn.com/apis/common/v3/search
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	https://site.api.espn.com/apis/site/v2/sports/
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	items
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	logo
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	logos
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	marajo
+4	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	no-store
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	nome
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	não encontrado
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	playlist não abriu (${it.code})
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	rel
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	results
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	rota
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	team
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	text/css
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	text/html
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	text/plain
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	time
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	type
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	u
+5	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	utf-8
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	{"error":"${(e.message ?: "falhou").replace('"', '\\'')}"}
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	{"error":"dia inválido"}
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	{"error":"fonte indisponível"}
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	{"error":"informe ?time="}
+1	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	{"error":"rota inválida"}
+2	app/src/main/java/tv/own/owntv/marajo/MarajoServidor.kt	{"error":"só http/https"}
+1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	MarajoNativo
+1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	SetJavaScriptEnabled
+1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))
+1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	marajo.ui
+1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	null
+2	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	semeado
+1	app/src/main/java/tv/own/owntv/marajo/MarajoWebScreen.kt	true
 1	app/src/main/java/tv/own/owntv/ui/components/ColorPicker.kt	#%06X
 1	app/src/main/java/tv/own/owntv/ui/components/TextInputDialog.kt	\0
 1	app/src/main/java/tv/own/owntv/ui/components/TvImeMetrics.kt	$trigger visible=${next.visible} source=${next.source} displayH=$displayHeight
