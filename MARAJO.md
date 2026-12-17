@@ -73,6 +73,36 @@ do `serve.py` da versão web.
 - **Rede de segurança:** se a página não carregar em 15 s (ou der erro no frame principal),
   o app volta sozinho para a interface nativa, em vez de ficar num quadro preto.
 
+## Instalar na TV
+
+Cada tag `v*` publica **um arquivo só**, `MarajoTV.apk` (~57 MB), que serve em TV, Fire TV,
+TV box e celular ARM. O link fixo é:
+
+```
+https://github.com/tenmuniz/marajo-tv/releases/latest/download/MarajoTV.apk
+```
+
+Se aparecer **"O aplicativo não foi instalado"**, na ordem em que costuma acontecer:
+
+1. **Arquivo errado.** Até a v0.3.0 a release tinha três arquivos e um deles era o
+   `MarajoTV-x86_64-…apk` (42 MB, só para emulador): numa TV ARM o instalador recusa com
+   essa mensagem genérica. O certo tem ~57 MB. Desde a v0.3.1 só existe o certo.
+2. **Assinatura.** Instalador de TV antigo recusa APK sem assinatura v1 (JAR). O AGP deixa
+   o v1 de fora com `minSdk 24+`; o release agora força v1 + v2 + v3
+   (`enableV1Signing`/`V2`/`V3` em `app/build.gradle.kts`). Confira com:
+   `apksigner verify -v MarajoTV.apk`.
+3. **Sobra de instalação anterior.** Configurações → Aplicativos → Marajó TV → desinstalar,
+   e instalar de novo com o Play Protect / "instalar apps desconhecidos" liberado.
+
+Para ver o erro de verdade, com o PC na mesma rede e a depuração ligada na TV:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" connect 192.168.0.10:5555
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r MarajoTV.apk
+```
+
+O `adb install` imprime o motivo exato (`INSTALL_FAILED_...`) em vez da mensagem genérica.
+
 ## Layout
 
 Ver [MANUAL-LAYOUT.md](MANUAL-LAYOUT.md).
