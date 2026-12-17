@@ -184,6 +184,23 @@ data class LeagueView(val league: League, val board: SportsBoard, val months: Li
 }
 
 /**
+ * Marajó TV é só futebol. O calendário da ESPN traz basquete, futebol americano, tênis e mais;
+ * o hub filtra aqui, no estado que a tela desenha, sem mexer no resto do app (calendário, ligas
+ * e ajustes continuam como estão). **Futebol americano não conta**: só [Sport.SOCCER].
+ */
+internal fun soFutebol(b: SportsBoard): SportsBoard {
+    // `matches` é derivado de today+tomorrow no SportsBoard, então filtrar os dois já filtra tudo
+    fun keep(list: List<Match>) = list.filter { it.sport == Sport.SOCCER }
+    return b.copy(
+        today = b.today.mapValues { (_, v) -> keep(v) },
+        tomorrow = b.tomorrow.mapValues { (_, v) -> keep(v) },
+    )
+}
+
+internal fun soFutebolNoGuia(m: Map<GuideSport, List<GuideSportItem>>): Map<GuideSport, List<GuideSportItem>> =
+    m.filterKeys { it == GuideSport.FOOTBALL }
+
+/**
  * Everything the hub draws. No channels: those are found per match, on the
  * match page ([SportsViewModel.matchPage]). [rebuilding] is true while the board is being rebuilt.
  */
@@ -251,7 +268,7 @@ class SportsViewModel(
     }
 
     val hub: StateFlow<SportsHubState> = combine(board, config, onNow, hasPlaylist, repository.rebuild) { b, c, n, has, r ->
-        SportsHubState(b, c, n, has, rebuilding = r is RebuildState.Running)
+        SportsHubState(soFutebol(b), c, soFutebolNoGuia(n), has, rebuilding = r is RebuildState.Running)
     }.combine(reminderKeys) { s, r -> s.copy(reminders = r) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SportsHubState())
 
