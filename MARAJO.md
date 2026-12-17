@@ -68,6 +68,13 @@ do `serve.py` da versão web.
   e troque o `<script src="hls.min.js">` (a página no navegador usa a CDN).
 - **Servidores:** `MarajoFontes` lê as fontes já cadastradas no app e injeta como
   `window.__MARAJO_CFG__` na primeira abertura — não é preciso digitar de novo.
+- **Controle remoto:** setas movem o foco (o item marcado ganha um aro claro), **OK** clica.
+  A tela de servidores navega pela ordem dos campos, não pela posição na tela; nela o **OK**
+  abre o teclado do Android e o **Voltar** fecha o teclado. As teclas vão para a página por
+  **dois caminhos**: o próprio WebView e a ponte `MarajoWeb.mandaTecla` (chamada em
+  `MainActivity.dispatchKeyEvent`), porque em algumas TVs o WebView não entrega as setas.
+  Com a ponte ativa, `window.__marajoPonte` faz a página ignorar o keydown nativo, então a
+  mesma tecla nunca conta duas vezes.
 - **Voltar para o app nativo:** tecla **Menu** do controle, ou Ajustes → Aplicativo →
   "abrir app nativo". O nativo toca MKV e tem guia/gravação; a escolha vale para a sessão.
 - **Rede de segurança:** se a página não carregar em 15 s (ou der erro no frame principal),
