@@ -86,12 +86,11 @@ jobs:
       - name: Empacotar
         run: |
           mkdir -p dist
-          V="${{ steps.ver.outputs.name }}"
+          # UM arquivo só na release, sempre com o mesmo nome. Antes saíam três
+          # (versão, x86_64 e o link fixo) e era fácil baixar o x86_64 na TV:
+          # ele é ARM e o instalador só diz "O aplicativo não foi instalado".
           ARM=$(ls app/build/outputs/apk/standard/release/*.apk | head -n1)
-          cp "$ARM" "dist/MarajoTV-v$V.apk"
           cp "$ARM" "dist/MarajoTV.apk"          # link fixo: sempre a última versão
-          X86=$(ls app/build/outputs/apk/x86_64/release/*.apk 2>/dev/null | head -n1 || true)
-          if [ -n "$X86" ]; then cp "$X86" "dist/MarajoTV-x86_64-v$V.apk"; fi
           ls -la dist/
           # conferir que saiu assinado com a chave certa, não com a de debug
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
@@ -104,6 +103,9 @@ jobs:
           files: dist/*.apk
           body: |
             Versão ${{ steps.ver.outputs.name }} do Marajó TV.
+
+            Baixe **MarajoTV.apk** — é o único arquivo da release e serve em qualquer TV,
+            Fire TV, celular ou TV box (ARM). Não precisa de mais nada.
 
             No app: **Configurações → Verificar atualizações**.
           generate_release_notes: false
